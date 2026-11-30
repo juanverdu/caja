@@ -439,7 +439,7 @@ function classify(m){
   if (m.t) return { t:m.t, k: m.k || (m.t==='gasto' ? 'Otros' : m.t==='ingreso' ? 'Otros ingresos' : null) };
   const U = m.c.toUpperCase(), c = m.c, i = m.i;
   if (deudaDe(m)) return { t:'prestamo', k:null };
-  for (const r of (S.cfg.reglas||[])) if (r.p && U.includes(String(r.p).toUpperCase())) return { t:r.t, k:r.k || null };
+  for (const r of (S.cfg.reglas||[])) if (r.p && U.includes(String(r.p).toUpperCase())) return { t:r.t, k:r.k || null, n:r.n || null };
   if (rxCfg('empresa','i').test(U) && i > 0) return {t:'ingreso', k:'Nómina'};
   if (i > 0 && /MANGOPAY|WALLAPOP|VINTED|MILANUNCIOS|\bEBAY\b/.test(U)) return {t:'ingreso', k:'Ventas'};
   if (/TRADE REPUBLIC/.test(U) || rxCfg('tr').test(c)) return {t:'inversion', k:null};
@@ -807,7 +807,7 @@ function vMovs(el){
   let list = a.movs.map(m => ({ m, c: classify(m), n: nombre(m.c) }));
   if (S.filtro === 'revisar') list = list.filter(x => x.c.rev);
   else if (S.filtro !== 'todos') list = list.filter(x => x.c.t === S.filtro || (CAT_G.includes(S.filtro) && x.c.k === S.filtro));
-  if (S.q){ const q = S.q.toLowerCase(); list = list.filter(x => x.m.c.toLowerCase().includes(q) || (x.c.k||'').toLowerCase().includes(q) || (x.m.nota||'').toLowerCase().includes(q)); }
+  if (S.q){ const q = S.q.toLowerCase(); list = list.filter(x => x.m.c.toLowerCase().includes(q) || (x.c.k||'').toLowerCase().includes(q) || (x.m.nota||x.c.n||'').toLowerCase().includes(q)); }
   list.sort((p,q) => p.m.f === q.m.f ? (p.m.o||0) - (q.m.o||0) : (p.m.f < q.m.f ? 1 : -1));
   const groups = {}; for (const x of list) (groups[x.m.f] = groups[x.m.f] || []).push(x);
   el.innerHTML = `
@@ -828,7 +828,7 @@ function movRow(x){
   const { m, c, n } = x; const label = c.t === 'gasto' || c.t === 'ingreso' ? c.k : TIPOS[c.t];
   const ini = (label || '?').replace(/^Restaurantes.*/,'Ro').slice(0,2);
   const sub = [label, n.s].filter(Boolean).join(' · ');
-  return `<button class="mov ${c.t==='excluido'?'excl':''}" type="button" onclick="openMov('${m.id}')"><span class="ic t-${c.t}" data-k="${esc(c.t === 'gasto' || c.t === 'ingreso' ? (c.k || '') : c.t)}">${esc(ini)}</span><span style="min-width:0"><div class="tt">${esc(n.t)}${m.nota ? ' · <span style="color:var(--accent-tx)">' + esc(m.nota) + '</span>' : ''}</div><div class="st">${c.rev ? '<b style="color:var(--warn)">Por asignar</b> · ' : ''}${esc(sub)}${m.t || m.k ? ' · editado' : ''}</div></span><span class="am ${m.i > 0 ? 'in' : ''}">${money(m.i,{sign:true})}</span></button>`;
+  return `<button class="mov ${c.t==='excluido'?'excl':''}" type="button" onclick="openMov('${m.id}')"><span class="ic t-${c.t}" data-k="${esc(c.t === 'gasto' || c.t === 'ingreso' ? (c.k || '') : c.t)}">${esc(ini)}</span><span style="min-width:0"><div class="tt">${esc(n.t)}${(m.nota || c.n) ? ' · <span style="color:var(--accent-tx)">' + esc(m.nota || c.n) + '</span>' : ''}</div><div class="st">${c.rev ? '<b style="color:var(--warn)">Por asignar</b> · ' : ''}${esc(sub)}${m.t || m.k ? ' · editado' : ''}</div></span><span class="am ${m.i > 0 ? 'in' : ''}">${money(m.i,{sign:true})}</span></button>`;
 }
 function findMov(id){ for (const k of Object.keys(S.meses)){ const i = S.meses[k].findIndex(m => m.id === id); if (i >= 0) return { k, i, m: S.meses[k][i] }; } return null; }
 function opts(list, sel){ return list.map(v => `<option ${v===sel?'selected':''}>${esc(v)}</option>`).join(''); }
@@ -842,7 +842,7 @@ function openMov(id){
     <div class="raw">${esc(m.c)}</div>
     ${m.i < 0 ? `<label class="small" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="sG" ${isFuel(m) ? 'checked' : ''} style="width:20px;height:20px"> Es un repostaje de gasolina</label>
     <div class="field"><label for="sV">Vehículo</label><select id="sV"><option value="">${isFuel(m) ? 'Sin asignar' : c.k === 'Transporte' ? 'Por defecto (moto)' : 'Ninguno'}</option>${Object.entries(VEHS).map(([v,l]) => `<option value="${v}" ${m.veh === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
-    <div class="field"><label for="sN">Nota</label><input id="sN" placeholder="Por ejemplo: monitor" value="${esc(m.nota || '')}"></div>
+    <div class="field"><label for="sN">Nota</label><input id="sN" placeholder="Por ejemplo: monitor" value="${esc(m.nota || c.n || '')}"></div>
     <div class="grid2"><div class="field"><label for="sT">Tipo</label><select id="sT">${Object.entries(TIPOS).map(([v,l]) => `<option value="${v}" ${v===c.t?'selected':''}>${l}</option>`).join('')}</select></div>
     <div class="field"><label for="sK">Sección</label><select id="sK">${catSelectFor(c.t, c.k)}</select></div></div>
     <div class="field"><label for="sP">Aplicar a todos los que contengan</label><input id="sP" value="${esc(patronDe(m.c))}"><span class="hint">Crea una regla: los movimientos pasados y futuros con este texto irán a la misma sección.</span></div>
@@ -856,12 +856,24 @@ function saveMov(id, regla){
     if (gSel){ if (!auto) mv.gasolina = true; mv.t = 'gasto'; mv.k = 'Transporte'; } else if (auto) mv.gasolina = false; };
   if (regla){
     const p = $('#sP').value.trim(); if (!p){ toast('Escribe el texto que deben contener.'); return; }
-    S.cfg.reglas = (S.cfg.reglas||[]).filter(r => r.p.toUpperCase() !== p.toUpperCase()); S.cfg.reglas.unshift({ p, t: gSel ? 'gasto' : t, k: gSel ? 'Transporte' : k });
+    S.cfg.reglas = (S.cfg.reglas||[]).filter(r => r.p.toUpperCase() !== p.toUpperCase()); S.cfg.reglas.unshift({ p, t: gSel ? 'gasto' : t, k: gSel ? 'Transporte' : k, ...(nota ? { n: nota } : {}) });
     if (gSel){ S.cfg.gasExtra = (S.cfg.gasExtra || []).filter(x => String(x).toUpperCase() !== p.toUpperCase()).concat([p]); }
     else if (gSel === false) S.cfg.gasExtra = (S.cfg.gasExtra || []).filter(x => String(x).toUpperCase() !== p.toUpperCase());
     saveCfg();
-    const movs = S.meses[f.k].map(m => ({...m})); delete movs[f.i].t; delete movs[f.i].k; if (nota) movs[f.i].nota = nota; else delete movs[f.i].nota; if (vSel !== null){ if (vSel) movs[f.i].veh = vSel; else delete movs[f.i].veh; } if (gSel === false) ponGas(movs[f.i]); S.meses[f.k] = movs; saveMes(f.k);
-    toast('Regla guardada: «' + p + '» → ' + (k || TIPOS[t]));
+    const P = p.toUpperCase(); let nAp = 0;
+    for (const mk2 of Object.keys(S.meses)){
+      let cambia = false;
+      const movs = S.meses[mk2].map(m => {
+        if (!String(m.c).toUpperCase().includes(P)) return m;
+        const x = { ...m }; cambia = true; nAp++;
+        delete x.t; delete x.k;
+        if (x.id === id){ if (nota) x.nota = nota; else delete x.nota; if (vSel !== null){ if (vSel) x.veh = vSel; else delete x.veh; } if (gSel === false) ponGas(x); }
+        else { if (nota && (!x.nota || x.nota === f.m.nota)) x.nota = nota; if (vSel) x.veh = vSel; if (gSel === false) ponGas(x); }
+        return x;
+      });
+      if (cambia){ S.meses[mk2] = movs; saveMes(mk2); }
+    }
+    toast('Aplicado a ' + nAp + (nAp === 1 ? ' movimiento' : ' movimientos') + ' con «' + p + '» → ' + (gSel ? 'Gasolina' : (k || TIPOS[t])) + (nota ? ' · ' + nota : ''));
   } else {
     const movs = S.meses[f.k].map(m => ({...m})); const cur = classify(f.m); if (t !== cur.t || k !== cur.k || cur.rev){ movs[f.i].t = t; if (k) movs[f.i].k = k; else delete movs[f.i].k; } if (nota) movs[f.i].nota = nota; else delete movs[f.i].nota; if (vSel !== null){ if (vSel) movs[f.i].veh = vSel; else delete movs[f.i].veh; } ponGas(movs[f.i]); S.meses[f.k] = movs; saveMes(f.k);
     toast('Movimiento actualizado');
