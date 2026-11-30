@@ -387,7 +387,7 @@ const movId = (f,i,s) => f.replace(/-/g,'') + '_' + Math.round(i*100) + '_' + Ma
 const RX = [
   ['Suscripciones', /SPOTIFY|APPLE\.COM|OPENAI|CHATGPT|NETFLIX|\bHBO\b|DISNEY|PRIME VIDEO|AMAZON PRIME|YOUTUBE|TRYHACKME|ACENS|GOOGLE ?\*|MOVISTAR|VODAFONE|\bORANGE\b|\bDIGI\b|SIMYO|LOWI|PEPEPHONE/],
   ['Restaurantes y ocio', /TB TORRECA|TACO BELL|FEC MEDITERRANE|BOLERA|UBER.{0,3}EATS|JUST ?EAT|GLOVO|RESTAURANT|CAFETER|\bCAFE\b|\bBAR\b|SUSHI|KEBA[BP]|PIZZA|DOMINOS|MC ?DONALD|\bBK\d|BURGER|\bBURG\b|TACO|RAMEN|CERVECER|TABERNA|HELAD|CHURRER|OKTOBERFEST|HOTEL|BALNEARIO|CETURSA|SIERRA NEVADA|STEAM|\bCINE|PERGOLA|LA BALSA|ELENAS PITA|TEANO|TIERRA DE NADIE|LA LUPE|KAMADO|MAFIA DEL NO|TAGLIATELLA|CASA DE KING|EPOCA|TONTA MONA|SPICE HUT|A FUEGO|INNATA|BUENAS JUNT|BEER|DISCO|TERRAZA|HOSTELER|PASTELERIA|SUMUP|MORENA|RESTOBAR|ORILLAS DEL MAR|JARDIN DEL|SUMMER BEACH|\bBLUP\b|SHUSSKI|MIRLO BLANCO|CONSIGNAS|EVENTOS|DESERT SPRINGS|500 MILLAS|SABOR A DOS|TRASTIENDA|LATINO EXPRESS|EAST WEST|MAK TROPICAL|EL ANCLA|DULCE Y SAL|ALFARERIA/],
-  ['Transporte', /REPSOL|WAYLET|PLENERGY|\bEESS\b|GASOLINER|CEPSA|\bGALP\b|\bSHELL\b|BALLENOIL|PETRONOR|NEUMATIC|\bITV\b|TALLER|MOTOR|MOTOCARD|PARKING|TELPARK|SURBUS|\bDGT\b|PEAJE|AUTOPISTA|RENFE|\bALSA\b|\bUBER\b|CABIFY|BLABLACAR|LINEA DIRECTA|ABRUIMPORT|PLAZA AYTO/],
+  ['Transporte', /REPSOL|WAYLET|PLENERGY|\bEESS\b|GASOLINER|CEPSA|\bGALP\b|\bSHELL\b|BALLENOIL|PETRONOR|PETROPRIX|PLENOIL|\bBP\b|\bAVIA\b|MEROIL|\bDISA\b|CARBURANT|COMBUSTIBL|GASOLEO|ESTACION DE SERV|ESTACION SERV|AREA DE SERV|E\.S\. |\bE\.S\b|PETROL|ESERGUI|AGLA|VALCARCE|Q8|ENERGYCOM|SUPECO GASOL|ALCAMPO GASOL|CARREFOUR GASOL|BONAREA ESTAC|NEUMATIC|\bITV\b|TALLER|MOTOR|MOTOCARD|PARKING|TELPARK|SURBUS|\bDGT\b|PEAJE|AUTOPISTA|RENFE|\bALSA\b|\bUBER\b|CABIFY|BLABLACAR|LINEA DIRECTA|ABRUIMPORT|PLAZA AYTO/],
   ['Alimentación', /MERCADONA|ALCAMPO|SUPERPLUS|CARREFOUR|\bLIDL\b|\bALDI\b|\bDIA\b|CONSUM|COVIRAN|EROSKI|HIPERCOR|CASH BOROSA|EXPENDEMUR|SELECTA|24 HORAS|KM SHOP|SUPERMERC|FRUTER|CARNICER|PANADER|DEL ROSAL|SUPERSOL|MAS Y MAS/],
   ['Salud y deporte', /FARMACIA|CLINICA|SUMMIT FIT|GIMNAS|\bGYM\b|FITNESS|DECATHLON|ESTETICA|HAROLD|BARBER|PELUQUER|DENTAL|DENTIST|OPTICA|PRIMOR|FISIO|HOSPITAL|SANITAS|ADESLAS/],
   ['Ropa', /PULL AND BEAR|PULL&BEAR|MASSIMO DUTTI|STRADIVARIUS|\bZARA\b|BERSHKA|H&M|JD SPAIN|JD SPORT|FOOT LOCKER|NEW BALANCE|\bNIKE\b|ADIDAS|PRIMARK|SPRINGFIELD|CORTEFIEL|\bMANGO\b|LEFTIES|SHEIN/],
@@ -840,7 +840,8 @@ function openMov(id){
   const f = findMov(id); if (!f) return; const m = f.m; const c = classify(m); const n = nombre(m.c);
   openSheet(`<div class="row" style="align-items:flex-start"><div style="min-width:0"><div class="eyebrow">${fdate(parseD(m.f))}</div><h3>${esc(n.t)}</h3></div><div class="mid">${money(m.i,{sign:true})}</div></div>
     <div class="raw">${esc(m.c)}</div>
-    ${c.k === 'Transporte' || isFuel(m) ? `<div class="field"><label for="sV">Vehículo</label><select id="sV"><option value="">${isFuel(m) ? 'Sin asignar' : 'Por defecto (moto)'}</option>${Object.entries(VEHS).map(([v,l]) => `<option value="${v}" ${m.veh === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
+    ${m.i < 0 ? `<label class="small" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="sG" ${isFuel(m) ? 'checked' : ''} style="width:20px;height:20px"> Es un repostaje de gasolina</label>
+    <div class="field"><label for="sV">Vehículo</label><select id="sV"><option value="">${isFuel(m) ? 'Sin asignar' : c.k === 'Transporte' ? 'Por defecto (moto)' : 'Ninguno'}</option>${Object.entries(VEHS).map(([v,l]) => `<option value="${v}" ${m.veh === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
     <div class="field"><label for="sN">Nota</label><input id="sN" placeholder="Por ejemplo: monitor" value="${esc(m.nota || '')}"></div>
     <div class="grid2"><div class="field"><label for="sT">Tipo</label><select id="sT">${Object.entries(TIPOS).map(([v,l]) => `<option value="${v}" ${v===c.t?'selected':''}>${l}</option>`).join('')}</select></div>
     <div class="field"><label for="sK">Sección</label><select id="sK">${catSelectFor(c.t, c.k)}</select></div></div>
@@ -849,15 +850,20 @@ function openMov(id){
   $('#sT').addEventListener('change', e => { $('#sK').innerHTML = catSelectFor(e.target.value, null); });
 }
 function saveMov(id, regla){
-  const f = findMov(id); if (!f) return; const t = $('#sT').value; const kSel = $('#sK').value; const k = (t === 'gasto' || t === 'ingreso') ? kSel : null; const nota = $('#sN').value.trim(); const vSel = $('#sV') ? $('#sV').value : null;
+  const f = findMov(id); if (!f) return; const t = $('#sT').value; const kSel = $('#sK').value; const k = (t === 'gasto' || t === 'ingreso') ? kSel : null; const nota = $('#sN').value.trim(); const vSel = $('#sV') ? $('#sV').value : null; const gSel = $('#sG') ? $('#sG').checked : null;
+  // Repostaje marcado o desmarcado a mano: manda sobre la detección automática
+  const ponGas = (mv) => { if (gSel === null) return; delete mv.gasolina; const auto = HABITOS[0][1].test(mv.c.toUpperCase()) || (S.cfg.gasExtra || []).some(x => mv.c.toUpperCase().includes(String(x).toUpperCase()));
+    if (gSel){ if (!auto) mv.gasolina = true; mv.t = 'gasto'; mv.k = 'Transporte'; } else if (auto) mv.gasolina = false; };
   if (regla){
     const p = $('#sP').value.trim(); if (!p){ toast('Escribe el texto que deben contener.'); return; }
-    S.cfg.reglas = (S.cfg.reglas||[]).filter(r => r.p.toUpperCase() !== p.toUpperCase()); S.cfg.reglas.unshift({ p, t, k });
+    S.cfg.reglas = (S.cfg.reglas||[]).filter(r => r.p.toUpperCase() !== p.toUpperCase()); S.cfg.reglas.unshift({ p, t: gSel ? 'gasto' : t, k: gSel ? 'Transporte' : k });
+    if (gSel){ S.cfg.gasExtra = (S.cfg.gasExtra || []).filter(x => String(x).toUpperCase() !== p.toUpperCase()).concat([p]); }
+    else if (gSel === false) S.cfg.gasExtra = (S.cfg.gasExtra || []).filter(x => String(x).toUpperCase() !== p.toUpperCase());
     saveCfg();
-    const movs = S.meses[f.k].map(m => ({...m})); delete movs[f.i].t; delete movs[f.i].k; if (nota) movs[f.i].nota = nota; else delete movs[f.i].nota; if (vSel !== null){ if (vSel) movs[f.i].veh = vSel; else delete movs[f.i].veh; } S.meses[f.k] = movs; saveMes(f.k);
+    const movs = S.meses[f.k].map(m => ({...m})); delete movs[f.i].t; delete movs[f.i].k; if (nota) movs[f.i].nota = nota; else delete movs[f.i].nota; if (vSel !== null){ if (vSel) movs[f.i].veh = vSel; else delete movs[f.i].veh; } if (gSel === false) ponGas(movs[f.i]); S.meses[f.k] = movs; saveMes(f.k);
     toast('Regla guardada: «' + p + '» → ' + (k || TIPOS[t]));
   } else {
-    const movs = S.meses[f.k].map(m => ({...m})); const cur = classify(f.m); if (t !== cur.t || k !== cur.k || cur.rev){ movs[f.i].t = t; if (k) movs[f.i].k = k; else delete movs[f.i].k; } if (nota) movs[f.i].nota = nota; else delete movs[f.i].nota; if (vSel !== null){ if (vSel) movs[f.i].veh = vSel; else delete movs[f.i].veh; } S.meses[f.k] = movs; saveMes(f.k);
+    const movs = S.meses[f.k].map(m => ({...m})); const cur = classify(f.m); if (t !== cur.t || k !== cur.k || cur.rev){ movs[f.i].t = t; if (k) movs[f.i].k = k; else delete movs[f.i].k; } if (nota) movs[f.i].nota = nota; else delete movs[f.i].nota; if (vSel !== null){ if (vSel) movs[f.i].veh = vSel; else delete movs[f.i].veh; } ponGas(movs[f.i]); S.meses[f.k] = movs; saveMes(f.k);
     toast('Movimiento actualizado');
   }
   closeSheet(); render();
@@ -995,7 +1001,7 @@ function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw))); con
 
 /* Resumen: hábitos */
 const HABITOS = [
-  ['Gasolina', /REPSOL|WAYLET|PLENERGY|\bEESS\b|GASOLINER|CEPSA|\bGALP\b|\bSHELL\b|BALLENOIL|PETRONOR/],
+  ['Gasolina', /REPSOL|WAYLET|PLENERGY|\bEESS\b|GASOLINER|CEPSA|\bGALP\b|\bSHELL\b|BALLENOIL|PETRONOR|PETROPRIX|PLENOIL|\bBP\b|\bAVIA\b|MEROIL|\bDISA\b|CARBURANT|COMBUSTIBL|GASOLEO|ESTACION DE SERV|ESTACION SERV|AREA DE SERV|E\.S\. |\bE\.S\b|PETROL|ESERGUI|AGLA|VALCARCE|Q8|ENERGYCOM|SUPECO GASOL|ALCAMPO GASOL|CARREFOUR GASOL|BONAREA ESTAC/],
   ['Supermercado', /MERCADONA|ALCAMPO|SUPERPLUS|CARREFOUR|\bLIDL\b|\bALDI\b|\bDIA\b|CONSUM|COVIRAN|EROSKI|HIPERCOR|CASH BOROSA|SUPERMERC|24 HORAS|KM SHOP|DEL ROSAL|SUPERSOL/],
   ['Máquinas del trabajo', /EXPENDEMUR|SELECTA/],
   ['Comida a domicilio', /UBER.{0,3}EATS|JUST ?EAT|GLOVO|TELEPIZZA|DOMINOS/],
@@ -1016,7 +1022,7 @@ function habitos(keys){
     const c = classify(m);
     if (c.t !== 'gasto' || c.k === 'Financiaciones' || c.k === 'Suscripciones' || fijoDe(m)) continue;
     if (m.i > 0 && /^BIZUM DE/i.test(m.c)) continue;
-    const U = m.c.toUpperCase(); const h = HABITOS.find(([, rx]) => rx.test(U));
+    const U = m.c.toUpperCase(); const h = esGas(m) ? HABITOS[0] : HABITOS.slice(1).find(([, rx]) => rx.test(U));
     const key = h ? h[0] : null;
     const tgt = key ? (g[key] = g[key] || { n:0, total:0, mes:{} }) : (otros[nombre(m.c).t] = otros[nombre(m.c).t] || { n:0, total:0, mes:{}, k:c.k }); if (!key && tgt.k !== c.k) tgt.k = 'Varias secciones';
     tgt.total += -m.i; tgt.mes[k] = (tgt.mes[k] || 0) - m.i; if (m.i < 0) tgt.n++;
@@ -1315,7 +1321,9 @@ function nuevaCuota(mid, id){ const f = findMov(mid); if (!f) return; const m = 
 
 /* ---------- Vehículos: gasolina por vehículo y seguros ---------- */
 const VEHS = { moto:'Moto', coche:'Coche' };
-const isFuel = m => HABITOS[0][1].test(m.c.toUpperCase()) && m.i < 0;
+// ¿Es un repostaje? Manda lo que elija el usuario: marcado a mano, «no es gasolina» o una sección que no sea Transporte
+const esGas = m => { if (m.gasolina === true) return true; if (m.gasolina === false) return false; const kk = m.k || (m.t ? null : (classify(m) || {}).k); if (kk && kk !== 'Transporte') return false; const U = m.c.toUpperCase(); return HABITOS[0][1].test(U) || (S.cfg.gasExtra || []).some(p => p && U.includes(String(p).toUpperCase())); };
+const isFuel = m => esGas(m) && m.i < 0;
 const vcfg = () => S.cfg.vehiculos || {};
 const vehSug = m => (-m.i >= (Number(vcfg().umbral) || 40)) ? 'coche' : 'moto';
 function vehDe(m){
@@ -1333,9 +1341,14 @@ function gasCard(){
   return `<section class="card" aria-label="Repostajes por asignar"><div class="row"><div class="eyebrow">¿Moto o coche?</div><span class="pill warn">${list.length} ${list.length === 1 ? 'repostaje' : 'repostajes'}</span></div>
     ${list.slice(0, 5).map(m => { const n = nombre(m.c); const s = vehSug(m); const d = parseD(m.f);
       return `<div class="fijo" style="gap:8px"><div class="row"><div style="min-width:0"><div style="font-weight:500">${esc(n.t)}</div><div class="small muted">${DIA[d.getDay()]} ${d.getDate()} ${MES3[d.getMonth()]}</div></div><span class="num">${money(-m.i)}</span></div>
-      <div class="row" style="justify-content:flex-start">${Object.entries(VEHS).map(([v,l]) => `<button class="btn ${v === s ? 'primary' : ''}" type="button" onclick="asignarVeh(['${m.id}'],'${v}')">${l}</button>`).join('')}</div></div>`; }).join('')}
+      <div class="row" style="justify-content:flex-start">${Object.entries(VEHS).map(([v,l]) => `<button class="btn ${v === s ? 'primary' : ''}" type="button" onclick="asignarVeh(['${m.id}'],'${v}')">${l}</button>`).join('')}<button class="btn ghost" type="button" onclick="noGas('${m.id}')">No es gasolina</button></div></div>`; }).join('')}
     <div class="hint">Te propongo coche cuando el repostaje supera ${money(Number(vcfg().umbral) || 40,{dec:0})}.</div>
     ${list.length > 1 ? `<button class="btn ghost" type="button" onclick="asignarVeh(pendientesGas().map(m => m.id),'sug')">Aceptar las propuestas</button>` : ''}</section>`;
+}
+function noGas(id){
+  const f = findMov(id); if (!f) return; const movs = S.meses[f.k].map(m => ({...m})); const m = movs[f.i];
+  m.gasolina = false; delete m.veh; if (!m.k || m.k === 'Transporte'){ m.t = 'gasto'; m.k = 'Otros'; }
+  S.meses[f.k] = movs; saveMes(f.k); render(); openMov(id); toast('Elige la sección de este gasto y guarda.');
 }
 function asignarVeh(ids, veh){
   const byMonth = {};
@@ -1351,7 +1364,7 @@ function vehInfo(keys){
     if (m.i > 0 && /^BIZUM DE/i.test(m.c)) continue;
     const U = m.c.toUpperCase(); const v = -m.i;
     if (/HONDA BANK/.test(U)) r['Cuota'].moto += v;
-    else if (isFuel(m) || (HABITOS[0][1].test(U) && m.i > 0)){ const w = vehDe(m) || vehSug(m); if (!vehDe(m)) pendiente++; if (r['Gasolina'][w] != null) r['Gasolina'][w] += v; }
+    else if (isFuel(m) || (esGas(m) && m.i > 0)){ const w = vehDe(m) || vehSug(m); if (!vehDe(m)) pendiente++; if (r['Gasolina'][w] != null) r['Gasolina'][w] += v; }
     else if (/TALLER|NEUMATIC|MOTOCARD|AF MOTOR|ABRUIMPORT|\bITV\b/.test(U) || (m.veh && c.k === 'Transporte' && !/PARKING|TELPARK|PLAZA AYTO|\bDGT\b/.test(U))){ const w = m.veh || 'moto'; if (r['Taller, ITV y recambios'][w] != null) r['Taller, ITV y recambios'][w] += v; }
     else if (/PARKING|TELPARK|PLAZA AYTO|\bDGT\b/.test(U)){ const w = m.veh || 'moto'; if (r['Parking y multas'][w] != null) r['Parking y multas'][w] += v; }
   }
@@ -1378,7 +1391,7 @@ function motoInfo(keys){
     const c = classify(m); if (c.t === 'excluido' || c.t === 'ahorro' || c.t === 'inversion') continue;
     if (m.i > 0 && /^BIZUM DE/i.test(m.c)) continue;
     const U = m.c.toUpperCase();
-    const e = MOTO.find(([n, rx]) => n === 'Gasolina' ? gas && HABITOS[0][1].test(U) : rx.test(U)); if (!e) continue;
+    const e = MOTO.find(([n, rx]) => n === 'Gasolina' ? gas && esGas(m) : rx.test(U)); if (!e) continue;
     r[e[0]] = (r[e[0]] || 0) - m.i; total -= m.i;
   }
   return { r, total };
