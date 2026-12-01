@@ -842,6 +842,9 @@ function openMov(id){
     <div class="raw">${esc(m.c)}</div>
     ${m.i < 0 ? `<label class="small" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="sG" ${isFuel(m) ? 'checked' : ''} style="width:20px;height:20px"> Es un repostaje de gasolina</label>
     <div class="field"><label for="sV">Vehículo</label><select id="sV"><option value="">${isFuel(m) ? 'Sin asignar' : c.k === 'Transporte' ? 'Por defecto (moto)' : 'Ninguno'}</option>${Object.entries(VEHS).map(([v,l]) => `<option value="${v}" ${m.veh === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
+    ${m.i < 0 && !deudaDe(m) ? `<button class="btn" type="button" style="align-self:flex-start" onclick="openDebe(null,'${id}')">Me lo tienen que devolver</button>` : ''}
+    ${m.i > 0 && (S.cfg.teDeben || []).length ? `<div class="field"><label for="sD">¿Es una devolución de algo que te deben?</label><select id="sD"><option value="">No</option>${(S.cfg.teDeben || []).map(d => `<option value="${d.id}" ${deudaDe(m) === d.id ? 'selected' : ''}>${esc(d.quien)} · ${esc(d.n)}</option>`).join('')}</select></div>` : ''}
+    ${m.i < 0 && deudaDe(m) ? `<div class="hint">Cuenta como dinero que te deben (${esc(((S.cfg.teDeben || []).find(d => d.id === deudaDe(m)) || {}).quien || '')}), no como gasto. <a href="#" onclick="quitarDeuda('${id}');return false">Volver a contarlo como gasto</a></div>` : ''}
     <div class="field"><label for="sN">Nota</label><input id="sN" placeholder="Por ejemplo: monitor" value="${esc(m.nota || c.n || '')}"></div>
     <div class="grid2"><div class="field"><label for="sT">Tipo</label><select id="sT">${Object.entries(TIPOS).map(([v,l]) => `<option value="${v}" ${v===c.t?'selected':''}>${l}</option>`).join('')}</select></div>
     <div class="field"><label for="sK">Sección</label><select id="sK">${catSelectFor(c.t, c.k)}</select></div></div>
@@ -850,7 +853,7 @@ function openMov(id){
   $('#sT').addEventListener('change', e => { $('#sK').innerHTML = catSelectFor(e.target.value, null); });
 }
 function saveMov(id, regla){
-  const f = findMov(id); if (!f) return; const t = $('#sT').value; const kSel = $('#sK').value; const k = (t === 'gasto' || t === 'ingreso') ? kSel : null; const nota = $('#sN').value.trim(); const vSel = $('#sV') ? $('#sV').value : null; const gSel = $('#sG') ? $('#sG').checked : null;
+  const f = findMov(id); if (!f) return; const t = $('#sT').value; const kSel = $('#sK').value; const k = (t === 'gasto' || t === 'ingreso') ? kSel : null; const nota = $('#sN').value.trim(); const vSel = $('#sV') ? $('#sV').value : null; const gSel = $('#sG') ? $('#sG').checked : null; const dSel = $('#sD') ? $('#sD').value : null;
   // Repostaje marcado o desmarcado a mano: manda sobre la detección automática
   const ponGas = (mv) => { if (gSel === null) return; delete mv.gasolina; const auto = HABITOS[0][1].test(mv.c.toUpperCase()) || (S.cfg.gasExtra || []).some(x => mv.c.toUpperCase().includes(String(x).toUpperCase()));
     if (gSel){ if (!auto) mv.gasolina = true; mv.t = 'gasto'; mv.k = 'Transporte'; } else if (auto) mv.gasolina = false; };
@@ -875,11 +878,12 @@ function saveMov(id, regla){
     }
     toast('Aplicado a ' + nAp + (nAp === 1 ? ' movimiento' : ' movimientos') + ' con «' + p + '» → ' + (gSel ? 'Gasolina' : (k || TIPOS[t])) + (nota ? ' · ' + nota : ''));
   } else {
-    const movs = S.meses[f.k].map(m => ({...m})); const cur = classify(f.m); if (t !== cur.t || k !== cur.k || cur.rev){ movs[f.i].t = t; if (k) movs[f.i].k = k; else delete movs[f.i].k; } if (nota) movs[f.i].nota = nota; else delete movs[f.i].nota; if (vSel !== null){ if (vSel) movs[f.i].veh = vSel; else delete movs[f.i].veh; } ponGas(movs[f.i]); S.meses[f.k] = movs; saveMes(f.k);
-    toast('Movimiento actualizado');
+    const movs = S.meses[f.k].map(m => ({...m})); const cur = classify(f.m); if (t !== cur.t || k !== cur.k || cur.rev){ movs[f.i].t = t; if (k) movs[f.i].k = k; else delete movs[f.i].k; } if (nota) movs[f.i].nota = nota; else delete movs[f.i].nota; if (vSel !== null){ if (vSel) movs[f.i].veh = vSel; else delete movs[f.i].veh; } ponGas(movs[f.i]); if (dSel !== null){ if (dSel){ movs[f.i].deuda = dSel; movs[f.i].t = 'prestamo'; delete movs[f.i].k; } else if (movs[f.i].deuda){ delete movs[f.i].deuda; if (movs[f.i].t === 'prestamo') delete movs[f.i].t; } } S.meses[f.k] = movs; saveMes(f.k);
+    toast(dSel ? 'Apuntado como devolución' : 'Movimiento actualizado');
   }
   closeSheet(); render();
 }
+function quitarDeuda(id){ const f = findMov(id); if (!f) return; const movs = S.meses[f.k].map(m => ({...m})); delete movs[f.i].deuda; if (movs[f.i].t === 'prestamo') delete movs[f.i].t; S.meses[f.k] = movs; saveMes(f.k); closeSheet(); render(); toast('Vuelve a contar como gasto'); }
 function resetMov(id){ const f = findMov(id); if (!f) return; const movs = S.meses[f.k].map(m => ({...m})); delete movs[f.i].t; delete movs[f.i].k; delete movs[f.i].nota; S.meses[f.k] = movs; saveMes(f.k); closeSheet(); render(); }
 function delMov(id){ const f = findMov(id); if (!f) return; S.meses[f.k] = S.meses[f.k].filter(m => m.id !== id); saveMes(f.k); closeSheet(); render(); toast('Movimiento borrado'); }
 function openAdd(){
@@ -1258,7 +1262,8 @@ function simAdelanto(fid){
 function deudaDe(m){
   if (m.deuda) return m.deuda;
   if (m.t && m.t !== 'prestamo') return null;
-  for (const d of (S.cfg.teDeben || [])) if (d.match){ try { if (new RegExp(d.match, 'i').test(m.c)) return d.id; } catch(e){} }
+  // Deudas nuevas: solo se apuntan solos los pagos que te llegan desde que se creó la deuda
+  for (const d of (S.cfg.teDeben || [])) if (d.match && (!d.desde || (m.i > 0 && m.f >= d.desde))){ try { if (new RegExp(d.match, 'i').test(m.c)) return d.id; } catch(e){} }
   return null;
 }
 function debenInfo(){
@@ -1272,13 +1277,47 @@ function debenInfo(){
   return { list, pendiente: list.reduce((s,x) => s + x.pend, 0) };
 }
 function debenCard(){
-  const di = debenInfo(); if (!di.list.length) return '';
-  return `<section class="card" aria-label="Te deben"><div class="row"><div class="eyebrow">Dinero que te deben</div><span class="pill info">${money(di.pendiente)}</span></div>
-    ${di.list.map(x => `<div class="fijo" style="gap:8px"><div class="row"><div style="min-width:0"><b>${esc(x.d.n)}</b><div class="small muted">${esc(x.d.quien)}${x.prestado ? ' · prestado el ' + fshort(parseD(x.prestado.f)) + ' ' + x.prestado.f.slice(0,4) : ''}</div></div><span class="num">${x.pend > 0.005 ? money(x.pend) : '✓'}</span></div>
+  const di = debenInfo();
+  if (!di.list.length) return `<section class="card" aria-label="Te deben"><div class="row"><div class="eyebrow">Dinero que te deben</div><button class="btn" type="button" onclick="openDebe()">+ Añadir</button></div><div class="hint">Apunta aquí lo que adelantas por otra persona o lo que prestas. No cuenta como gasto y la app sigue lo que te van devolviendo.</div></section>`;
+  return `<section class="card" aria-label="Te deben"><div class="row"><div class="eyebrow">Dinero que te deben</div><div class="row" style="gap:8px"><span class="pill info">${money(di.pendiente)}</span><button class="btn" type="button" onclick="openDebe()">+ Añadir</button></div></div>
+    ${di.list.map(x => `<div class="fijo" style="gap:8px"><div class="row"><div style="min-width:0"><b>${esc(x.d.n)}</b> <button class="btn ghost" type="button" style="min-height:32px;padding:0 10px;font-size:12px;margin-left:4px" onclick="openDebe('${x.d.id}')">Editar</button><div class="small muted">${esc(x.d.quien)}${x.prestado ? ' · prestado el ' + fshort(parseD(x.prestado.f)) + ' ' + x.prestado.f.slice(0,4) : ''}</div></div><span class="num">${x.pend > 0.005 ? money(x.pend) : '✓'}</span></div>
       ${barra(Number(x.d.total) ? x.devuelto / Number(x.d.total) : 1, x.pend > 0.005 ? 'var(--accent)' : 'var(--good)')}
       <div class="small muted">${x.pend > 0.005 ? `Devuelto ${money(x.devuelto)} de ${money(Number(x.d.total))}${x.quedan ? ` · quedan ${x.quedan} ${x.quedan === 1 ? 'pago' : 'pagos'} de ${money(x.cuota,{dec:0})}` : ''}${x.pagos.length ? ' · último el ' + fshort(parseD(x.pagos[x.pagos.length-1].f)) : ''}.` : 'Saldado.'}</div>
       ${x.pend > 0.005 ? `<div class="row"><input id="dbx_${x.d.id}" type="text" inputmode="decimal" autocomplete="off" placeholder="Pago en efectivo o Bizum (€)" aria-label="Importe recibido" style="flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px"><button class="btn" type="button" onclick="pagoDeuda('${x.d.id}')">Apuntar</button></div>` : ''}</div>`).join('')}
-    <div class="hint">Las transferencias que te hagan con el mismo concepto se apuntan solas al importar el extracto. No cuentan como ingreso ni el préstamo como gasto.</div></section>`;
+    <div class="hint">Cuando te devuelvan algo: apúntalo aquí si es en efectivo, o toca su Bizum en Movimientos y elige de qué deuda es. Si pusiste su nombre en «Reconocer», sus pagos se apuntan solos al importar el extracto. Ni lo que adelantas cuenta como gasto ni lo que te devuelven como ingreso.</div></section>`;
+}
+function openDebe(id, movId){
+  const d = (S.cfg.teDeben || []).find(x => x.id === id) || {};
+  const mv = movId ? (findMov(movId) || {}).m : null;
+  const quien = d.quien || '', total = d.total != null ? d.total : (mv ? Math.abs(mv.i) : '');
+  const concepto = d.n || (mv ? (mv.nota || nombre(mv.c).t) : '');
+  openSheet(`<h3>${d.id ? 'Editar' : 'Te deben dinero'}</h3>
+    <div class="hint">${mv ? 'Este pago deja de contar como gasto tuyo: queda como dinero que te tienen que devolver.' : 'Por ejemplo, algo que pagaste por otra persona o un préstamo.'}</div>
+    <div class="field"><label for="dQ">¿Quién te lo debe?</label><input id="dQ" value="${esc(quien)}" placeholder="Mamá, Rocío…" autocomplete="off"></div>
+    <div class="field"><label for="dN">Concepto</label><input id="dN" value="${esc(concepto)}" placeholder="Entradas del concierto" autocomplete="off"></div>
+    <div class="grid2"><div class="field"><label for="dT">Total que te deben (€)</label><input id="dT" type="text" inputmode="decimal" autocomplete="off" value="${total !== '' ? String(total).replace('.', ',') : ''}"></div>
+    <div class="field"><label for="dC">Pagos de (€, opcional)</label><input id="dC" type="text" inputmode="decimal" autocomplete="off" value="${d.cuota ? String(d.cuota).replace('.', ',') : ''}" placeholder="En un pago"></div></div>
+    <div class="field"><label for="dM">Reconocer sus Bizums o transferencias que contengan</label><input id="dM" value="${esc(d.matchTxt || '')}" placeholder="Nombre como sale en el banco (opcional)" autocomplete="off"><span class="hint">${d.match && !d.matchTxt ? 'Ya reconoce sus pagos automáticamente. ' : ''}Si lo rellenas, sus pagos se apuntan solos al importar el extracto. Si no, puedes asignar cada pago tocándolo en Movimientos.</span></div>
+    <div class="row" style="flex-wrap:wrap;justify-content:flex-start"><button class="btn primary" type="button" onclick="saveDebe('${d.id || ''}','${movId || ''}')">Guardar</button>${d.id ? `<button class="btn ghost" type="button" onclick="delDebe('${d.id}')">Borrar</button>` : ''}</div>`);
+}
+function saveDebe(id, movId){
+  const quien = $('#dQ').value.trim(), n = $('#dN').value.trim() || 'Préstamo', total = Math.abs(parseES($('#dT').value)), cuota = Math.abs(parseES($('#dC').value)) || 0, mt = $('#dM').value.trim();
+  if (!quien || !total){ toast('Pon quién te lo debe y el importe.'); return; }
+  const esc2 = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const prev = (S.cfg.teDeben || []).find(d => d.id === id) || {};
+  const base = { quien, n, total: Math.round(total * 100) / 100, cuota, matchTxt: mt, match: mt ? esc2(mt) : (prev.match && !prev.matchTxt ? prev.match : '') };
+  let nid = id;
+  if (id) S.cfg.teDeben = (S.cfg.teDeben || []).map(d => d.id === id ? { ...d, ...base } : d);
+  else { nid = 'deb_' + Date.now(); S.cfg.teDeben = (S.cfg.teDeben || []).concat([{ id: nid, extra: 0, desde: ymd(today()), ...base }]); }
+  saveCfg();
+  if (movId){ const f = findMov(movId); if (f){ const movs = S.meses[f.k].map(m => ({...m})); movs[f.i].deuda = nid; movs[f.i].t = 'prestamo'; delete movs[f.i].k; S.meses[f.k] = movs; saveMes(f.k); } }
+  closeSheet(); render(); toast(id ? 'Guardado' : 'Apuntado: ' + quien + ' te debe ' + money(total));
+}
+function delDebe(id){
+  if (!confirm('¿Borrar esta deuda? Los movimientos asociados vuelven a contar como gasto o ingreso normal.')) return;
+  S.cfg.teDeben = (S.cfg.teDeben || []).filter(d => d.id !== id); saveCfg();
+  for (const k of Object.keys(S.meses)){ if (S.meses[k].some(m => m.deuda === id)){ S.meses[k] = S.meses[k].map(m => { if (m.deuda !== id) return m; const x = { ...m }; delete x.deuda; if (x.t === 'prestamo') delete x.t; return x; }); saveMes(k); } }
+  closeSheet(); render(); toast('Deuda borrada');
 }
 function pagoDeuda(id){ const v = parseES(document.getElementById('dbx_' + id).value); if (!v){ toast('Escribe el importe recibido.'); return; }
   S.cfg.teDeben = (S.cfg.teDeben || []).map(d => d.id === id ? { ...d, extra: Math.round(((Number(d.extra) || 0) + v) * 100) / 100 } : d); saveCfg(); render(); toast('Pago apuntado'); }
